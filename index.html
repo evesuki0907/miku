@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>미쿠 말풍선 짤 생성기</title>
+  <!-- Google Fonts 추가 (한국어, 일본어, 영어) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Gowun+Dodum&family=Jua&family=M+PLUS+Rounded+1c:wght@700;800&family=Nanum+Gothic:wght@400;700;800&family=Nanum+Myeongjo:wght@400;700&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;700;900&family=Sawarabi+Gothic&family=Shippori+Mincho:wght@700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      color: #333;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+      color: #86cecb;
+      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+    }
+
+    .main-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      justify-content: center;
+      max-width: 1000px;
+      width: 100%;
+    }
+
+    /* 이미지 및 텍스트 편집 영역 */
+    .editor-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 500px;
+      aspect-ratio: 800 / 960;
+      background-color: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      overflow: hidden;
+      border: 1px solid #eaeaea;
+    }
+
+    .content-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* 말풍선 영역 위치 및 폭 */
+    .speech-bubble-area {
+      position: absolute;
+      top: 7%;
+      left: -2%;
+      width: 68%;
+      height: 42%;
+      background-color: #ffffff !important;
+      clip-path: polygon(
+        18% 3%, 45% 1%, 75% 3%, 92% 15%, 98% 35%, 
+        95% 65%, 85% 82%, 65% 94%, 40% 98%, 
+        22% 93%, 8% 80%, 2% 58%, 1% 35%, 6% 15%
+      );
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .speech-bubble-area:active {
+      cursor: grabbing;
+    }
+
+    /* 텍스트 디스플레이 영역 */
+    #user-text-display {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 2;
+      pointer-events: none;
+      box-sizing: border-box;
+      padding: 15px;
+      text-align: center;
+      word-break: break-all;
+      line-height: 1.3;
+      font-weight: bold;
+      font-family: 'Noto Sans KR', sans-serif;
+      color: #000000;
+    }
+
+    #user-text-display div, #user-text-display p {
+      width: 100%;
+    }
+
+    #user-image-display {
+      position: absolute;
+      display: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    /* 최상단 프레임 */
+    .frame-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .frame-layer img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* 컨트롤 패널 */
+    .control-panel {
+      flex: 1;
+      min-width: 300px;
+      background: white;
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      border: 1px solid #eaeaea;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    label {
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    select, input[type="number"], input[type="file"] {
+      padding: 8px 12px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    select:focus, input[type="number"]:focus {
+      border-color: #39c5bb;
+    }
+
+    .rich-text-editor {
+      width: 100%;
+      min-height: 90px;
+      padding: 10px;
+      border: 2px solid #ffb300;
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+      overflow-y: auto;
+      background: #fff;
+      white-space: pre-wrap;
+    }
+
+    .rich-text-editor:focus {
+      border-color: #39c5bb;
+    }
+
+    .color-picker-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      width: 60px;
+      height: 40px;
+      cursor: pointer;
+      background: none;
+      padding: 2px;
+    }
+
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch {
+      border: none;
+      border-radius: 4px;
+    }
+
+    .hint-text {
+      font-size: 12px;
+      color: #888;
+      margin-top: -4px;
+    }
+
+    .btn {
+      padding: 12px 20px;
+      background-color: #39c5bb;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn:hover {
+      background-color: #2bb0a6;
+    }
+
+    #export-canvas {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>미쿠의 상상 생성기</h1>
+
+  <div class="main-container">
+    <div class="editor-wrapper">
+      <div class="content-layer">
+        <div class="speech-bubble-area" id="bubble-area">
+          <img id="user-image-display" src="" alt="업로드 이미지">
+          <div id="user-text-display">원하는 문구를 입력해보세요!</div>
+        </div>
+      </div>
+
+      <div class="frame-layer">
+        <img id="frame-img" src="miku_transparent.png" alt="미쿠 말풍선 프레임">
+      </div>
+    </div>
+
+    <div class="control-panel">
+      <div class="form-group">
+        <label>텍스트 입력</label>
+        <div id="text-editor" class="rich-text-editor" contenteditable="true">원하는 문구를 입력해보세요!</div>
+        <span class="hint-text">💡 색상을 선택하면 전체 글자 색상이 변합니다!</span>
+      </div>
+
+      <!-- 폰트 선택 기능 -->
+      <div class="form-group">
+        <label for="font-family">폰트 선택</label>
+        <select id="font-family">
+          <!-- 한국어 폰트 -->
+          <optgroup label="한국어 (Korean)">
+            <option value="'Noto Sans KR', sans-serif">노토 산스 (기본 고딕)</option>
+            <option value="'Nanum Gothic', sans-serif">나눔고딕</option>
+            <option value="'Jua', sans-serif">주아체 (둥근 폰트)</option>
+            <option value="'Gowun Dodum', sans-serif">고운돋움</option>
+            <option value="'Nanum Myeongjo', serif">나눔명조 (명조체)</option>
+            <option value="'Nanum Pen Script', cursive">나눔손글씨 펜</option>
+          </optgroup>
+          <!-- 일본어 폰트 -->
+          <optgroup label="일본어 (Japanese)">
+            <option value="'M PLUS Rounded 1c', sans-serif">M PLUS Rounded (둥근 고딕)</option>
+            <option value="'Sawarabi Gothic', sans-serif">Sawarabi Gothic (기본 고딕)</option>
+            <option value="'Shippori Mincho', serif">Shippori Mincho (명조체)</option>
+          </optgroup>
+          <!-- 영어 폰트 -->
+          <optgroup label="영어 (English)">
+            <option value="'Fredoka', sans-serif">Fredoka (귀여운 굵은체)</option>
+            <option value="Impact, sans-serif">Impact (밈/짤 굵은체)</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="font-size">글자 크기 (px)</label>
+        <input type="number" id="font-size" value="28" min="10" max="60">
+      </div>
+
+      <div class="form-group">
+        <label for="font-color">전체 글자 색상</label>
+        <div class="color-picker-wrapper">
+          <input type="color" id="font-color" value="#000000">
+          <span id="color-code-text" style="font-size: 14px; color: #666;">#000000</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="image-input">이미지 첨부</label>
+        <input type="file" id="image-input" accept="image/*">
+      </div>
+
+      <div class="form-group" id="scale-group" style="display: none;">
+        <label for="image-scale">이미지 크기 조절</label>
+        <input type="range" id="image-scale" min="0.1" max="3" step="0.05" value="1">
+      </div>
+
+      <button class="btn" id="download-btn">이미지 다운로드</button>
+    </div>
+  </div>
+
+  <canvas id="export-canvas"></canvas>
+
+  <script>
+    const textEditor = document.getElementById('text-editor');
+    const fontFamilySelect = document.getElementById('font-family');
+    const fontSizeInput = document.getElementById('font-size');
+    const fontColorInput = document.getElementById('font-color');
+    const colorCodeText = document.getElementById('color-code-text');
+    const imageInput = document.getElementById('image-input');
+    const imageScaleInput = document.getElementById('image-scale');
+    const scaleGroup = document.getElementById('scale-group');
+    
+    const textDisplay = document.getElementById('user-text-display');
+    const imageDisplay = document.getElementById('user-image-display');
+    const bubbleArea = document.getElementById('bubble-area');
+    const frameImg = document.getElementById('frame-img');
+    const downloadBtn = document.getElementById('download-btn');
+    const canvas = document.getElementById('export-canvas');
+
+    let imgX = 0;
+    let imgY = 0;
+    let imgScale = 1;
+    let baseWidth = 0;
+    let baseHeight = 0;
+    
+    let isDragging = false;
+    let startX = 0;
+    let startY = 0;
+
+    textEditor.addEventListener('input', updateDisplay);
+
+    fontFamilySelect.addEventListener('change', () => {
+      textDisplay.style.fontFamily = fontFamilySelect.value;
+    });
+
+    fontColorInput.addEventListener('input', (e) => {
+      const selectedColor = e.target.value;
+      colorCodeText.textContent = selectedColor.toUpperCase();
+      textDisplay.style.color = selectedColor;
+      textEditor.style.color = selectedColor;
+    });
+
+    fontSizeInput.addEventListener('input', () => {
+      textDisplay.style.fontSize = `${fontSizeInput.value}px`;
+    });
+
+    function updateDisplay() {
+      textDisplay.innerText = textEditor.innerText || '';
+      textDisplay.style.fontSize = `${fontSizeInput.value}px`;
+      textDisplay.style.fontFamily = fontFamilySelect.value;
+      textDisplay.style.color = fontColorInput.value;
+    }
+
+    imageInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          imageDisplay.src = evt.target.result;
+          imageDisplay.onload = () => {
+            const bubbleW = bubbleArea.clientWidth;
+            const bubbleH = bubbleArea.clientHeight;
+            
+            const scale = Math.max(bubbleW / imageDisplay.naturalWidth, bubbleH / imageDisplay.naturalHeight);
+            
+            baseWidth = imageDisplay.naturalWidth * scale;
+            baseHeight = imageDisplay.naturalHeight * scale;
+            
+            imgX = (bubbleW - baseWidth) / 2;
+            imgY = (bubbleH - baseHeight) / 2;
+            imgScale = 1;
+            
+            imageScaleInput.value = 1;
+            scaleGroup.style.display = 'flex';
+            imageDisplay.style.display = 'block';
+            
+            updateImageStyle();
+          };
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    imageScaleInput.addEventListener('input', (e) => {
+      imgScale = parseFloat(e.target.value);
+      updateImageStyle();
+    });
+
+    bubbleArea.addEventListener('wheel', (e) => {
+      if (imageDisplay.style.display === 'none' || !imageDisplay.src) return;
+      e.preventDefault();
+      
+      const zoomStep = 0.05;
+      if (e.deltaY < 0) {
+        imgScale = Math.min(imgScale + zoomStep, 3);
+      } else {
+        imgScale = Math.max(imgScale - zoomStep, 0.1);
+      }
+      
+      imageScaleInput.value = imgScale;
+      updateImageStyle();
+    }, { passive: false });
+
+    function startDrag(e) {
+      if (imageDisplay.style.display === 'none' || !imageDisplay.src) return;
+      if (e.target !== bubbleArea && e.target !== imageDisplay && e.target !== textDisplay) return;
+
+      isDragging = true;
+      
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      
+      startX = clientX - imgX;
+      startY = clientY - imgY;
+    }
+
+    function drag(e) {
+      if (!isDragging) return;
+      if (e.touches) e.preventDefault();
+
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      
+      imgX = clientX - startX;
+      imgY = clientY - startY;
+      updateImageStyle();
+    }
+
+    function stopDrag() {
+      isDragging = false;
+    }
+
+    bubbleArea.addEventListener('mousedown', startDrag);
+    window.addEventListener('mousemove', drag);
+    window.addEventListener('mouseup', stopDrag);
+
+    bubbleArea.addEventListener('touchstart', startDrag, { passive: false });
+    window.addEventListener('touchmove', drag, { passive: false });
+    window.addEventListener('touchend', stopDrag);
+
+    function updateImageStyle() {
+      imageDisplay.style.width = `${baseWidth * imgScale}px`;
+      imageDisplay.style.height = `${baseHeight * imgScale}px`;
+      imageDisplay.style.left = `${imgX}px`;
+      imageDisplay.style.top = `${imgY}px`;
+    }
+
+    downloadBtn.addEventListener('click', () => {
+      const ctx = canvas.getContext('2d');
+      const width = 800;
+      const height = 960;
+
+      canvas.width = width;
+      canvas.height = height;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+
+      const bubbleX = width * -0.02;
+      const bubbleY = height * 0.07;
+      const bubbleW = width * 0.68;
+      const bubbleH = height * 0.42;
+
+      const areaRect = bubbleArea.getBoundingClientRect();
+      const scaleRatio = width / (areaRect.width / 0.68);
+
+      ctx.save();
+      
+      ctx.beginPath();
+      ctx.moveTo(bubbleX + bubbleW * 0.18, bubbleY + bubbleH * 0.03);
+      ctx.lineTo(bubbleX + bubbleW * 0.45, bubbleY + bubbleH * 0.01);
+      ctx.lineTo(bubbleX + bubbleW * 0.75, bubbleY + bubbleH * 0.03);
+      ctx.lineTo(bubbleX + bubbleW * 0.92, bubbleY + bubbleH * 0.15);
+      ctx.lineTo(bubbleX + bubbleW * 0.98, bubbleY + bubbleH * 0.35);
+      ctx.lineTo(bubbleX + bubbleW * 0.95, bubbleY + bubbleH * 0.65);
+      ctx.lineTo(bubbleX + bubbleW * 0.85, bubbleY + bubbleH * 0.82);
+      ctx.lineTo(bubbleX + bubbleW * 0.65, bubbleY + bubbleH * 0.94);
+      ctx.lineTo(bubbleX + bubbleW * 0.40, bubbleY + bubbleH * 0.98);
+      ctx.lineTo(bubbleX + bubbleW * 0.22, bubbleY + bubbleH * 0.93);
+      ctx.lineTo(bubbleX + bubbleW * 0.08, bubbleY + bubbleH * 0.80);
+      ctx.lineTo(bubbleX + bubbleW * 0.02, bubbleY + bubbleH * 0.58);
+      ctx.lineTo(bubbleX + bubbleW * 0.01, bubbleY + bubbleH * 0.35);
+      ctx.lineTo(bubbleX + bubbleW * 0.06, bubbleY + bubbleH * 0.15);
+      ctx.closePath();
+      ctx.clip();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(bubbleX, bubbleY, bubbleW, bubbleH);
+
+      if (imageDisplay.style.display !== 'none' && imageDisplay.src) {
+        const userImg = new Image();
+        userImg.src = imageDisplay.src;
+        
+        const currentW = baseWidth * imgScale * scaleRatio;
+        const currentH = baseHeight * imgScale * scaleRatio;
+        
+        ctx.drawImage(userImg, bubbleX + (imgX * scaleRatio), bubbleY + (imgY * scaleRatio), currentW, currentH);
+      }
+
+      const fontSize = parseInt(fontSizeInput.value) * scaleRatio;
+      const selectedFont = fontFamilySelect.value;
+      const fontColor = fontColorInput.value;
+
+      ctx.font = `bold ${fontSize}px ${selectedFont}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = fontColor;
+
+      const lines = textEditor.innerText.split('\n');
+      const lineHeightCanvas = fontSize * 1.3;
+      const totalTextHeight = lines.length * lineHeightCanvas;
+      let startY = bubbleY + (bubbleH - totalTextHeight) / 2 + lineHeightCanvas / 2;
+      const centerX = bubbleX + (bubbleW / 2);
+
+      lines.forEach(line => {
+        ctx.fillText(line, centerX, startY);
+        startY += lineHeightCanvas;
+      });
+
+      ctx.restore();
+
+      if (frameImg.complete && frameImg.naturalWidth > 0) {
+          drawFrameAndDownload(ctx, width, height);
+      } else {
+          performDownload();
+      }
+    });
+
+    function drawFrameAndDownload(ctx, width, height) {
+      ctx.drawImage(frameImg, 0, 0, width, height);
+      performDownload();
+    }
+
+    function performDownload() {
+      const link = document.createElement('a');
+      link.download = 'miku-meme.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    updateDisplay();
+  </script>
+</body>
+</html>
